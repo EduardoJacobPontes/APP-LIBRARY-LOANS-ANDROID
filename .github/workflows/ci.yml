@@ -1,0 +1,42 @@
+# CI da API do App de Biblioteca: roda os testes e confere que a imagem Docker sobe.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/ci.yml"]
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  docker:
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build da imagem
+        run: docker build -t biblioteca-api backend
+      - name: Sobe o container e chama a API
+        run: |
+          docker run -d --name api -p 8000:8000 biblioteca-api
+          for i in $(seq 1 20); do curl -sf localhost:8000/livros && break; sleep 1; done
+          curl -sf -X POST localhost:8000/livros -H 'content-type: application/json' \
+            -d '{"titulo":"Teste","autor":"CI","descricao":"smoke","imagem_url":"-"}'
+          curl -sf localhost:8000/livros | grep -q '"titulo":"Teste"'
+      - if: always()
+        run: docker logs api || true

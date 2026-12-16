@@ -40,6 +40,24 @@ Abra o Swagger e faça um `POST` em `/books` com alguns livros para que eles apa
 }
 ```
 
+## Rodando o backend com Docker
+Na pasta `backend`:
+```bash
+docker build -t biblioteca-api .
+docker run -p 8000:8000 -v biblioteca-dados:/data biblioteca-api
+```
+A API fica em `http://localhost:8000/docs`. O banco SQLite fica no volume `biblioteca-dados` e sobrevive quando o container é recriado.
+
+## Testes e CI
+Na pasta `backend`:
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+Os testes (pytest + TestClient do FastAPI) cobrem cadastro, empréstimo, devolução e os erros de livro indisponível, inexistente ou devolvido duas vezes. Cada execução usa um banco temporário próprio.
+
+O GitHub Actions (`.github/workflows/ci.yml`) roda os testes a cada push e pull request e, se passarem, faz o build da imagem Docker, sobe o container e chama a API.
+
 ## Como Executar o Aplicativo Android (Android Studio)
 1. Abra o **Android Studio**.
 2. Vá em `File > Open...` e selecione a pasta `android` (`C:\Users\Olá\.gemini\antigravity\scratch\LibraryApp\android`).
